@@ -1,0 +1,59 @@
+{
+  "name": "cf-usage",
+  "private": true,
+  "description": "Dashboard and alerts for Cloudflare usage and bills, across accounts",
+  "license": "MIT",
+  "repository": "github:Amjad50/cf-usage",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "deploy": "wrangler d1 migrations apply DB --remote --config dist/server/wrangler.json && wrangler deploy",
+    "check": "oxfmt --check && oxlint && tsc --noEmit && bun test",
+    "fmt": "oxfmt",
+    "types": "wrangler types --env-file .dev.vars.example",
+    "postinstall": "npm run --silent types"
+  },
+  "dependencies": {
+    "@ark-ui/solid": "^5.40.3",
+    "@cloudflare/workers-oauth-provider": "^1.4.2",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@tanstack/charts": "^1.5.0",
+    "@tanstack/solid-router": "^1.170.44",
+    "@tanstack/solid-start": "^1.170.1",
+    "@tanstack/solid-table": "^9.3.1",
+    "jose": "^6.3.1",
+    "solid-js": "1.9.21",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.2",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/node": "^22.5.4",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.2.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.0.14",
+    "vite-plugin-solid": "^2.11.11",
+    "wrangler": "^4.173.1"
+  },
+  "cloudflare": {
+    "bindings": {
+      "CF_API_TOKEN": {
+        "description": "A read-only token for the accounts to watch. [Create it with the permissions filled in](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_analytics%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22billing%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22access%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22access_acct%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_r2%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22queues%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22page%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22containers%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_observability%22%2C%22type%22%3A%22read%22%7D%5D&accountId=*&zoneId=all&name=cf-usage+%28read+only%29), then paste it here."
+      },
+      "DB": {
+        "description": "Usage history, settings and alerts."
+      },
+      "OAUTH_KV": {
+        "description": "OAuth tokens for the MCP server. Empty if you don't use it."
+      }
+    }
+  }
+}

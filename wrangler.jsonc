@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cf-usage",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // for your own domain: "workers_dev": false, "routes": [{ "pattern": "usage.example.com", "custom_domain": true }]
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["10 * * * *"] },
+  // the deploy button fills in these ids
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cf-usage",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" }],
+  "send_email": [{ "name": "EMAIL" }],
+}

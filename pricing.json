@@ -1,0 +1,233 @@
+{
+  "_verified": "2026-12-13",
+  "_note": "Workers Paid plan. `included` is per billing cycle (per day if per_day, pooled over the cycle). `price` is USD per `per` units.",
+  "_sources": [
+    "https://developers.cloudflare.com/workers/platform/pricing/",
+    "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+    "https://developers.cloudflare.com/r2/pricing/",
+    "https://developers.cloudflare.com/containers/pricing/",
+    "https://developers.cloudflare.com/d1/platform/pricing/",
+    "https://developers.cloudflare.com/kv/platform/pricing/",
+    "https://developers.cloudflare.com/queues/platform/pricing/",
+    "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+    "https://developers.cloudflare.com/observability/pricing/",
+    "https://developers.cloudflare.com/cloudflare-for-platforms/workers-for-platforms/platform/pricing/",
+    "https://developers.cloudflare.com/workflows/reference/pricing/",
+    "https://developers.cloudflare.com/browser-run/pricing/",
+    "https://developers.cloudflare.com/email-service/platform/pricing/"
+  ],
+  "metrics": {
+    "workers_requests": {
+      "label": "Workers requests",
+      "included": 10000000,
+      "price": 0.3,
+      "per": 1000000
+    },
+    "workers_cpu_ms": {
+      "label": "Workers CPU ms",
+      "included": 30000000,
+      "price": 0.02,
+      "per": 1000000
+    },
+    "wfp_requests": {
+      "label": "WfP requests",
+      "included": 20000000,
+      "price": 0.3,
+      "per": 1000000,
+      "needs": "workers_for_platforms"
+    },
+    "wfp_cpu_ms": {
+      "label": "WfP CPU ms",
+      "included": 60000000,
+      "price": 0.02,
+      "per": 1000000,
+      "needs": "workers_for_platforms"
+    },
+    "do_requests": {
+      "label": "DO requests",
+      "included": 1000000,
+      "price": 0.15,
+      "per": 1000000
+    },
+    "do_gbs": {
+      "label": "DO duration GB-s",
+      "included": 400000,
+      "price": 12.5,
+      "per": 1000000
+    },
+    "do_rows_read": {
+      "label": "DO SQLite rows read",
+      "included": 25000000000,
+      "price": 0.001,
+      "per": 1000000
+    },
+    "do_rows_written": {
+      "label": "DO SQLite rows written",
+      "included": 50000000,
+      "price": 1.0,
+      "per": 1000000
+    },
+    "do_storage_gb": {
+      "label": "DO SQLite storage GB",
+      "included": 5,
+      "price": 0.2,
+      "per": 1,
+      "storage": true
+    },
+    "do_kv_read_units": {
+      "label": "DO KV-backend read units",
+      "included": 1000000,
+      "price": 0.2,
+      "per": 1000000
+    },
+    "do_kv_write_units": {
+      "label": "DO KV-backend write units",
+      "included": 1000000,
+      "price": 1.0,
+      "per": 1000000
+    },
+    "do_kv_deletes": {
+      "label": "DO KV-backend deletes",
+      "included": 1000000,
+      "price": 1.0,
+      "per": 1000000
+    },
+    "kv_reads": {
+      "label": "KV reads",
+      "included": 10000000,
+      "price": 0.5,
+      "per": 1000000
+    },
+    "kv_writes": {
+      "label": "KV writes",
+      "included": 1000000,
+      "price": 5.0,
+      "per": 1000000
+    },
+    "kv_deletes": {
+      "label": "KV deletes",
+      "included": 1000000,
+      "price": 5.0,
+      "per": 1000000
+    },
+    "kv_lists": {
+      "label": "KV lists",
+      "included": 1000000,
+      "price": 5.0,
+      "per": 1000000
+    },
+    "kv_storage_gb": {
+      "label": "KV storage GB",
+      "included": 1,
+      "price": 0.5,
+      "per": 1,
+      "storage": true
+    },
+    "d1_rows_read": {
+      "label": "D1 rows read",
+      "included": 25000000000,
+      "price": 0.001,
+      "per": 1000000
+    },
+    "d1_rows_written": {
+      "label": "D1 rows written",
+      "included": 50000000,
+      "price": 1.0,
+      "per": 1000000
+    },
+    "d1_storage_gb": {
+      "label": "D1 storage GB",
+      "included": 5,
+      "price": 0.75,
+      "per": 1,
+      "storage": true
+    },
+    "r2_storage_gb": {
+      "label": "R2 Standard storage GB",
+      "included": 10,
+      "price": 0.015,
+      "per": 1,
+      "storage": true
+    },
+    "r2_ia_storage_gb": {
+      "label": "R2 IA storage GB",
+      "included": 0,
+      "price": 0.01,
+      "per": 1,
+      "storage": true
+    },
+    "r2_class_a": {
+      "label": "R2 Class A ops",
+      "included": 1000000,
+      "price": 4.5,
+      "per": 1000000
+    },
+    "r2_class_b": {
+      "label": "R2 Class B ops",
+      "included": 10000000,
+      "price": 0.36,
+      "per": 1000000
+    },
+    "containers_mem_gib_h": {
+      "label": "Containers memory GiB-h",
+      "included": 25,
+      "price": 0.009,
+      "per": 1
+    },
+    "containers_vcpu_min": {
+      "label": "Containers vCPU-min (active)",
+      "included": 375,
+      "price": 0.0012,
+      "per": 1
+    },
+    "containers_disk_gb_h": {
+      "label": "Containers disk GB-h",
+      "included": 200,
+      "price": 0.000252,
+      "per": 1
+    },
+    "containers_egress_gb": {
+      "label": "Containers egress GB",
+      "included": 500,
+      "price": 0.04,
+      "per": 1
+    },
+    "queues_ops": {
+      "label": "Queues operations",
+      "included": 1000000,
+      "price": 0.4,
+      "per": 1000000
+    },
+    "ai_neurons": {
+      "label": "Workers AI neurons",
+      "included": 10000,
+      "price": 0.011,
+      "per": 1000,
+      "per_day": true
+    },
+    "workflows_steps": {
+      "label": "Workflows steps",
+      "included": 500000,
+      "price": 0.8,
+      "per": 100000
+    },
+    "browser_hours": {
+      "label": "Browser Run hours",
+      "included": 10,
+      "price": 0.09,
+      "per": 1
+    },
+    "builds_minutes": {
+      "label": "Workers Builds minutes",
+      "included": null,
+      "price": null,
+      "per": 1
+    },
+    "email_sent": {
+      "label": "Emails sent",
+      "included": 3000,
+      "price": 0.35,
+      "per": 1000
+    }
+  }
+}

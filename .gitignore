@@ -1,0 +1,16 @@
+node_modules
+dist
+.wrangler
+.tanstack
+.cache
+.DS_Store
+__pycache__/
+
+.env
+.dev.vars
+wrangler.local.jsonc
+private/
+cli/services.json
+cli/reports/
+
+worker-configuration.d.ts
