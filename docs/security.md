@@ -7,7 +7,7 @@
 - The Access JWT is verified in the Worker on every page and server function. The team and audience come from the
   Cloudflare API, by looking up which application covers the hostname.
 - `/mcp`, `/token`, `/register` and `/.well-known/*` bypass Access and are checked by the OAuth provider. `/pwa/*` and
-  `/sw.js` bypass it too and contain no data. `scripts/mcp-access.ts` won't add `/` or `/authorize`.
+  `/sw.js` bypass it too and contain no data. `scripts/access.ts` won't add `/` or `/authorize`.
 
 ## MCP server
 

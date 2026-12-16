@@ -3,7 +3,7 @@ import { accessUser } from './access'
 import { escapeHtml, isAllowedRedirectUri } from './guard'
 import { page } from './html'
 
-// These bypass Access (scripts/mcp-access.ts). The OAuth provider checks the first four, the rest has no data.
+// These bypass Access (scripts/access.ts). The OAuth provider checks the first four, the rest has no data.
 export const MACHINE_PATHS = ['/mcp', '/token', '/register', '/.well-known/', '/pwa/', '/sw.js']
 export const isMachinePath = (path: string) =>
   MACHINE_PATHS.some((p) => path === p || (p.endsWith('/') && path.startsWith(p)))

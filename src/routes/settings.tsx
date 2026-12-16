@@ -203,7 +203,7 @@ function Alerts() {
             multiple: true,
             placeholder: 'you@example.com',
           })}
-          {field('from', 'Sender', 'On a domain enabled under Email Service, Email Sending.', {
+          {field('from', 'Sender', 'On your own domain, added under Email Service, Email Sending.', {
             type: 'email',
             placeholder: 'alerts@example.com',
           })}
@@ -324,8 +324,9 @@ function Claude() {
     >
       <ol class="grid max-w-[74ch] list-decimal gap-2 pl-5 text-[14px] text-ink-2">
         <li>
-          Once, let the MCP endpoints through Access; they check their own sign-in. From a clone of the repo:{' '}
-          <code class="text-[13px] text-ink">bun scripts/mcp-access.ts {host()}</code>
+          The MCP endpoints have to bypass Access; they check their own sign-in. If you didn't use the script for
+          sign-in, run it from a clone of the repo:{' '}
+          <code class="text-[13px] text-ink">bun scripts/access.ts {host()} you@example.com</code>
         </li>
         <li>
           In Claude, add a custom connector with the URL <code class="text-[13px] text-ink">{data().origin}/mcp</code>{' '}

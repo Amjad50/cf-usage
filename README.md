@@ -18,15 +18,18 @@ Sending. One API token can cover several accounts.
 
 ## Deploy
 
+> [!WARNING]
+> cf-usage has no login of its own. This is intentional: it relies on Cloudflare Access, which you set up after
+> deploying by [running a script](#sign-in). Until then it only serves a setup page, without any usage data.
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Amjad50/cf-usage)
 
-1. Click the button. Cloudflare copies the repo to your GitHub or GitLab, creates the database and asks for `CF_API_TOKEN`. The form links to a
-   token page with the [permissions](#api-token) already selected.
-2. Open the URL of the new Worker. You'll get a setup page until sign-in is enabled: go to the Worker's Access tab,
-   protect all traffic and choose who can sign in.
-3. Click "Sync now", or wait up to an hour. The first sync reads the last 90 days.
+1. Click the button. Cloudflare copies the repo to your GitHub or GitLab, creates the database and asks for
+   `CF_API_TOKEN`. The form links to a token page with the [permissions](#api-token) already selected.
+2. Turn on [sign-in](#sign-in) with the script.
+3. Open the dashboard and click "Sync now", or wait up to an hour. The first sync reads the last 90 days.
 
-Requires the Workers Paid plan.
+Requires the Workers Paid plan and Zero Trust (the free plan is enough).
 
 To deploy from a terminal:
 
@@ -41,6 +44,20 @@ bunx wrangler secret put CF_API_TOKEN
 ```
 
 To use your own domain, set `routes` in `wrangler.jsonc`.
+
+## Sign-in
+
+Create a token [with this link](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22access%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&accountId=*&zoneId=all&name=cf-usage+access+setup),
+then run the script with the dashboard's hostname and the emails that can sign in:
+
+```sh
+git clone https://github.com/Amjad50/cf-usage && cd cf-usage && bun install
+ACCESS_API_TOKEN=... bun scripts/access.ts cf-usage.example.workers.dev you@example.com
+```
+
+It creates two Access applications: one that asks these emails to sign in, and one that lets the [MCP](#mcp) paths
+through, since they check their own tokens. Delete the token afterwards. If it can see more than one account, set
+`CLOUDFLARE_ACCOUNT_ID` too.
 
 ## API token
 
@@ -70,20 +87,18 @@ and see ids instead of names.
 ## Alerts
 
 Every hour it checks for usage that will cost money by the end of the cycle, containers left running, and new charges.
-Recipients, the sender address and the thresholds are in Settings. The sender's domain has to be enabled in Cloudflare
-Email Service. See [docs/alerts.md](docs/alerts.md) for the rules.
+Recipients, the sender address and the thresholds are in Settings. See [docs/alerts.md](docs/alerts.md) for the rules.
+
+Emails need a domain of your own that uses Cloudflare DNS, a `workers.dev` address can't send. Add it once in the
+Cloudflare dashboard under Email Service, Email Sending, then use any address on it as the sender. Without a domain
+everything else works and alerts still show on the Alerts page.
 
 ## MCP
 
-There's an MCP server at `/mcp` for asking about usage from Claude or ChatGPT. It has its own OAuth sign-in, so its paths
-need to bypass Access:
+There's an MCP server at `/mcp` for asking about usage from Claude or ChatGPT. Add it as a
+connector, or with `claude mcp add --transport http cf-usage https://usage.example.com/mcp`.
 
-```sh
-ACCESS_API_TOKEN=... bun scripts/mcp-access.ts usage.example.com
-claude mcp add --transport http cf-usage https://usage.example.com/mcp
-```
-
-The token needs "Access: Apps and Policies Edit". Set the `MCP_TOKEN` secret if you want a bearer token instead of OAuth.
+It has its own OAuth sign-in. Its paths have to bypass Access, which the [sign-in](#sign-in) script sets up. Set the `MCP_TOKEN` secret if you want a bearer token instead of OAuth.
 [docs/security.md](docs/security.md) covers what the server can and can't return.
 
 ## Notes
