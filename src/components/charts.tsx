@@ -1,4 +1,4 @@
-import { Show, Suspense, createMemo, createSignal, lazy, onMount, type JSX } from 'solid-js'
+import { ErrorBoundary, Show, Suspense, createMemo, createSignal, lazy, onMount, type JSX } from 'solid-js'
 import {
   areaY,
   barX,
@@ -27,7 +27,9 @@ function ClientChart(props: { height: number; children: JSX.Element }) {
   return (
     <div style={{ 'min-height': `${props.height}px` }}>
       <Show when={ready()}>
-        <Suspense>{props.children}</Suspense>
+        <ErrorBoundary fallback={(e) => <p class="text-ink-2">This chart failed to load: {String(e?.message ?? e)}</p>}>
+          <Suspense>{props.children}</Suspense>
+        </ErrorBoundary>
       </Show>
     </div>
   )
@@ -76,15 +78,16 @@ function rowsTooltip<T>(
 export type ProductDay = { day: string; product: string; usd: number }
 
 export function ProductBars(props: { rows: ProductDay[]; days: string[]; height?: number }) {
-  const definition = createMemo(() => {
-    const label = new Map<string, string>(PRODUCTS.map((p) => [p.id, p.label]))
+  const data = createMemo(() => {
     const byKey = new Map(props.rows.map((r) => [`${r.day}|${r.product}`, r.usd]))
     const present = PRODUCTS.filter((p) => props.rows.some((r) => r.product === p.id))
-    const data = props.days.flatMap((d) =>
-      present.map((p) => ({ day: d, product: label.get(p.id)!, usd: byKey.get(`${d}|${p.id}`) ?? 0 })),
+    return props.days.flatMap((d) =>
+      present.map((p) => ({ day: d, product: p.label, usd: byKey.get(`${d}|${p.id}`) ?? 0 })),
     )
-    return defineChart({
-      marks: [barY(data, { x: 'day', y: 'usd', color: 'product', inset: 0.5, maxThickness: 22 })],
+  })
+  const definition = createMemo(() =>
+    defineChart({
+      marks: [barY(data(), { x: 'day', y: 'usd', color: 'product', inset: 0.5, maxThickness: 22 })],
       scales: {
         x: {
           scale: () => scaleBand<string>().padding(0.18),
@@ -98,17 +101,23 @@ export function ProductBars(props: { rows: ProductDay[]; days: string[]; height?
         (d: { usd: number }) => d.usd,
         (v) => usd(v),
       ),
-    })
-  })
+    }),
+  )
+  // a band chart without bars throws
   return (
-    <ClientChart height={props.height ?? 280}>
-      <Chart
-        definition={definition()}
-        height={props.height ?? 280}
-        ariaLabel="Usage at list price per day, by product"
-        class="text-ink-2"
-      />
-    </ClientChart>
+    <Show
+      when={data().length}
+      fallback={<p class="text-ink-2">No priced usage in the last {props.days.length} days.</p>}
+    >
+      <ClientChart height={props.height ?? 280}>
+        <Chart
+          definition={definition()}
+          height={props.height ?? 280}
+          ariaLabel="Usage at list price per day, by product"
+          class="text-ink-2"
+        />
+      </ClientChart>
+    </Show>
   )
 }
 
