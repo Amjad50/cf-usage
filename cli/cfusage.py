@@ -370,6 +370,7 @@ def analyze(raw, now=None):
     for r in raw.get("kv_ops", []):
         add("kv", kv_name.get(r["namespaceId"], r["namespaceId"]), kv_map.get(r["actionType"], "kv_other"), r["requests"])
     for k, v in latest(raw.get("kv_sto", []), "namespaceId", lambda r: r["max_byteCount"]).items():
+        k = k.replace("-", "")  # only this dataset has dashes in the id
         add("kv", kv_name.get(k, k), "kv_storage_gb", v / 1e9)
     for r in raw.get("d1", []):
         n = d1_name.get(r["databaseId"], r["databaseId"])

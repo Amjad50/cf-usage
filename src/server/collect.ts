@@ -113,7 +113,8 @@ const SPECS: Spec[] = [
     dataset: 'kvStorageAdaptiveGroups',
     dims: 'date namespaceId',
     sel: 'max{byteCount}',
-    map: (r, emit) => emit(r.date, 'kv', r.namespaceId, 'kv_storage_gb', r.max_byteCount / 1e9),
+    // this dataset has dashes in the id, unlike the rest of the API
+    map: (r, emit) => emit(r.date, 'kv', r.namespaceId.replaceAll('-', ''), 'kv_storage_gb', r.max_byteCount / 1e9),
   },
   {
     dataset: 'd1AnalyticsAdaptiveGroups',

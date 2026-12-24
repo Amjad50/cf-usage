@@ -108,9 +108,13 @@ export function leftRunning(hours: number[], minHours: number) {
   let run = 0
   while (run < up.length && up[up.length - 1 - run]) run++
   if (run < minHours) return null
-  const gib = hours.slice(-run).reduce((a, b) => a + b, 0) / run
-  const costSoFar = gib * run * GIB_HOUR_USD
+  const used = hours.slice(-run)
+  const total = used.reduce((a, b) => a + b, 0)
+  const costSoFar = total * GIB_HOUR_USD
   if (costSoFar < RUN_MIN_USD) return null
+  // the first and the current hour are partial, they would make the rate too low
+  const full = used.slice(1, -1)
+  const gib = full.length ? full.reduce((a, b) => a + b, 0) / full.length : Math.max(...used)
   const runs: number[] = []
   let n = 0
   for (const u of up.slice(0, up.length - run)) {

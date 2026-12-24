@@ -11,6 +11,11 @@ test('runaway needs less proof for bigger losses; containers alert on long runs;
   // 8 GiB container, 4 h limit
   expect(leftRunning([0, 8, 8, 8], 4)).toBeNull()
   expect(leftRunning([0, 8, 8, 8, 8, 8], 4)?.hours).toBe(5)
+  // started at the end of an hour, checked 10 minutes into the current one
+  const partial = leftRunning([0, 1, 24, 24, 4], 4)
+  expect(partial?.gib).toBe(24)
+  expect(partial?.costSoFar).toBeCloseTo(53 * 0.009)
+  expect(leftRunning([0, 5, 30], 2)?.gib).toBe(30)
 
   const c = (stakes: number): Candidate => ({
     key: 'k',

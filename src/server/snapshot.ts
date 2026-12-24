@@ -34,8 +34,8 @@ export type Snapshot = {
 // changes when saveNew finds something between syncs
 export const RESOURCES_REV = "SELECT COUNT(*) || '-' || COUNT(meta->>'deleted') AS rev FROM resources"
 
-// change v2 when Snapshot changes, so the stored one is rebuilt
-export const snapshotKey = (runId: number, rev: string, now: number) => `v2|${runId}|${rev}|${dayOf(now)}`
+// change v3 when Snapshot changes, so the stored one is rebuilt
+export const snapshotKey = (runId: number, rev: string, now: number) => `v3|${runId}|${rev}|${dayOf(now)}`
 
 let memo: Snapshot | undefined
 
