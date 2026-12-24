@@ -48,7 +48,9 @@ export class CF {
       if (!d.success) throw new CFError(path.split('?')[0], d.errors)
       if (!Array.isArray(d.result)) return d.result
       out.push(...d.result)
-      const pages = d.result_info?.total_pages ?? 1
+      // D1 only gives a total
+      const { total_pages, total_count = 0, per_page } = d.result_info ?? {}
+      const pages = total_pages ?? (per_page ? Math.ceil(total_count / per_page) : 1)
       if (!allPages || page >= pages) return out as T
     }
   }

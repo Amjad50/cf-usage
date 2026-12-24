@@ -106,6 +106,7 @@ It has its own OAuth sign-in. Its paths have to bypass Access, which the [sign-i
 - The projection is the usage so far plus the median of the last 7 days for each remaining day.
 - "List price" is what usage would cost without the free allowance. It's there to compare products with each other.
 - Cloudflare samples analytics, so small numbers are estimates. Invoices are exact.
+- A resource is marked Deleted when the last sync no longer found it.
 - Prices are in `pricing.json` and need a manual update when Cloudflare changes them.
 - `cli/` has a standalone Python script for reports and raw queries.
 

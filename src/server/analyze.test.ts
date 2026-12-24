@@ -1,5 +1,16 @@
 import { expect, test } from 'bun:test'
-import { DAY, dayOf, flags, groupResources, meters, spikes, type Account, type DayRow, type ResRow } from './analyze'
+import {
+  DAY,
+  dayOf,
+  deletedCheck,
+  flags,
+  groupResources,
+  meters,
+  spikes,
+  type Account,
+  type DayRow,
+  type ResRow,
+} from './analyze'
 
 const now = Date.parse('2026-12-16T12:00:00Z')
 const account: Account = {
@@ -54,4 +65,45 @@ test('a spike is a recent day at 3x the median of the two weeks before', () => {
   expect(found).toHaveLength(1)
   expect(found[0].day).toBe('2026-12-15')
   expect(found[0].baseline).toBe(1e6)
+})
+
+test('deleted = missing from the last list of its kind', () => {
+  const T = '2026-12-16T11:10:00Z'
+  const item = (kind: string, id: string, last_seen = T) => ({
+    account_id: 'a',
+    kind,
+    id,
+    name: id,
+    meta: {},
+    last_seen,
+  })
+  const use = (kind: string, resource: string): ResRow => ({
+    account_id: 'a',
+    kind,
+    resource,
+    metric: 'm',
+    v30: 1,
+    v3: 1,
+  })
+  const old = '2026-12-16T05:10:00Z'
+  const deleted = deletedCheck({
+    accounts: [{ ...account, updatedAt: T }],
+    inventory: [
+      item('container', 'here'),
+      item('container', 'gone', old),
+      item('worker', 'api'),
+      item('worker', 'old-api', old),
+      item('d1', 'db', old), // the last sync couldn't list D1
+    ],
+    resRows: [use('container', 'here'), use('container', 'short-lived'), use('worker', 'dispatched'), use('d1', 'db2')],
+  })
+  expect(deleted('a', 'container', 'here')).toBe(false)
+  expect(deleted('a', 'container', 'gone')).toBe(true)
+  expect(deleted('a', 'container', 'short-lived')).toBe(true)
+  expect(deleted('a', 'container', 'created-after-sync')).toBe(false)
+  expect(deleted('a', 'worker', 'old-api')).toBe(true)
+  expect(deleted('a', 'worker', 'dispatched')).toBe(false)
+  expect(deleted('a', 'd1', 'db')).toBe(false)
+  expect(deleted('a', 'd1', 'db2')).toBe(false)
+  expect(deleted('b', 'container', 'here')).toBe(false)
 })

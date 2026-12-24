@@ -17,6 +17,7 @@ import {
   bill,
   cycleOf,
   dayOf,
+  deletedCheck,
   flags,
   groupResources,
   idle,
@@ -93,6 +94,7 @@ async function load(now: number) {
     })),
     names,
     code,
+    deleted: deletedCheck(snap),
     openAlerts: (open.results[0] as { n: number }).n,
   }
 }
@@ -190,7 +192,7 @@ export async function accountData(id: string) {
       flags: allFlags.filter((f) => f.status !== 'stopped' && f.resource === r.resource).length,
     })),
     idle: idle(
-      d.inventory.filter((r) => r.account_id === id),
+      d.inventory.filter((r) => r.account_id === id && !d.deleted(id, r.kind, r.id)),
       groups,
     ),
     domains: d.inventory
@@ -219,6 +221,7 @@ export async function resourceData(p: { account: string; kind: string; id: strin
     name: d.names(p.account, p.kind, p.id),
     meta: d.inventory.find((r) => r.account_id === p.account && r.kind === p.kind && r.id === p.id)?.meta ?? null,
     code: d.code(p.account, p.kind, p.id),
+    deleted: d.deleted(p.account, p.kind, p.id),
     summary: resourceSummaries(groups, d.names, now)[0] ?? null,
     flags: flags(groups, d.names, now).map((f) => ({ ...f, code: null })),
     insights: d.insights.filter((i) => i.account_id === p.account && i.resource === p.id),
@@ -541,7 +544,10 @@ export async function alertsData() {
     ...rail(d, now),
     settings: await getSettings(db),
     check: await kvGet<CheckState>(db, 'check'),
-    incidents: inc.results as Incident[],
+    incidents: (inc.results as Incident[]).map((i) => ({
+      ...i,
+      deleted: !!i.kind && !!i.resource && d.deleted(i.account_id, i.kind, i.resource),
+    })),
     emails: mails.results as {
       id: number
       at: string

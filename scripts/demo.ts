@@ -149,7 +149,7 @@ for (const [account_id, kind, id, name, meta, metrics] of RESOURCES) {
     name,
     meta: JSON.stringify(meta),
     first_seen: iso(200),
-    last_seen: iso(0),
+    last_seen: iso(0.1),
   })
   for (const [metric, typical] of Object.entries(metrics))
     for (let d = 89; d >= 0; d--) {

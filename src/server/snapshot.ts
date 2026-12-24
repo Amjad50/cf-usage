@@ -31,7 +31,8 @@ export type Snapshot = {
   spikes: (Spike & { culprit: { kind: string; resource: string; share: number } | null })[]
 }
 
-export const snapshotKey = (runId: number, now: number) => `${runId}|${dayOf(now)}`
+// change v2 when Snapshot changes, so the stored one is rebuilt
+export const snapshotKey = (runId: number, now: number) => `v2|${runId}|${dayOf(now)}`
 
 let memo: Snapshot | undefined
 
@@ -63,7 +64,7 @@ async function buildSnapshot(db: D1Database, key: string, now: number): Promise<
   const [acc, inv, res] = await db.batch([
     db.prepare('SELECT * FROM accounts ORDER BY name'),
     db.prepare('SELECT * FROM invoices ORDER BY date DESC'),
-    db.prepare('SELECT account_id, kind, id, name, meta FROM resources'),
+    db.prepare('SELECT account_id, kind, id, name, meta, last_seen FROM resources'),
   ])
   const accounts: Account[] = (acc.results as any[]).map((a) => ({
     id: a.id,

@@ -1,4 +1,4 @@
-import { DAY, dayOf, meters } from './analyze'
+import { DAY, dayOf, deletedCheck, meters } from './analyze'
 import {
   type Settings,
   REOPEN_QUIET_MS,
@@ -204,6 +204,7 @@ export async function runAlertCheck(env: Env, now = Date.now()) {
         meta: (i) =>
           snap.inventory.find((r) => r.account_id === i.account_id && r.kind === i.kind && r.id === i.resource)?.meta ??
           null,
+        deleted: deletedCheck(snap),
       }),
     )
     if (errs.length < s.recipients.length) {

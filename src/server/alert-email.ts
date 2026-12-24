@@ -6,6 +6,7 @@ export type EmailCtx = {
   url: string
   account: (id: string) => string
   meta: (i: Incident) => Record<string, unknown> | null
+  deleted: (account: string, kind: string, id: string) => boolean
 }
 
 const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
@@ -54,14 +55,15 @@ function card(i: Incident, c: EmailCtx) {
   const [rule, stakesNote] = RULE[i.rule]
   const account = i.account_id === '-' ? null : c.account(i.account_id)
   const title = account && i.title.startsWith(`${account}: `) ? i.title.slice(account.length + 2) : i.title
-  const cloudflare = i.kind && i.resource ? dashUrl(i.account_id, i.kind, i.resource, c.meta(i)) : null
+  const deleted = !!i.kind && !!i.resource && c.deleted(i.account_id, i.kind, i.resource)
+  const cloudflare = i.kind && i.resource && !deleted ? dashUrl(i.account_id, i.kind, i.resource, c.meta(i)) : null
   const usage = i.kind && i.resource ? `${c.url}/r/${i.account_id}/${i.kind}/${encodeURIComponent(i.resource)}` : null
   const pill = (text: string, color: string, bg: string) =>
     `<span style="display:inline-block;background:${bg};color:${color};font:600 12px/1 ${FONT};padding:6px 9px;border-radius:999px;margin:0 6px 6px 0">${text}</span>`
   return `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;border:1px solid #e5e7eb;border-left:4px solid ${s.color};border-radius:10px;background:#ffffff">
   <tr><td style="padding:18px 20px 12px">
-    <div>${pill(`&#9679;&nbsp;${rule}`, s.color, s.tint)}${account ? pill(esc(account), '#374151', '#f3f4f6') : ''}</div>
+    <div>${pill(`&#9679;&nbsp;${rule}`, s.color, s.tint)}${account ? pill(esc(account), '#374151', '#f3f4f6') : ''}${deleted ? pill('Deleted', '#374151', '#f3f4f6') : ''}</div>
     <div style="font:600 17px/1.35 ${FONT};color:#111827;margin-top:6px">${esc(title)}</div>
     ${
       i.stakes > 0
@@ -193,7 +195,7 @@ export function testEmail(url: string) {
     preheader: 'Alert emails reach you.',
     heading: 'Alert emails reach you',
     sub: 'A test from the Alerts page. Real alerts look like the example below.',
-    content: card(example, { url, account: () => 'Example account', meta: () => null }),
+    content: card(example, { url, account: () => 'Example account', meta: () => null, deleted: () => false }),
   })
   return {
     subject: 'Test alert from Cloudflare usage',

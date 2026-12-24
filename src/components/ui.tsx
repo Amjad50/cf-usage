@@ -90,6 +90,14 @@ export function AccountChip(props: { name: string }) {
   return <Pill tone="slate">{props.name}</Pill>
 }
 
+export function DeletedPill() {
+  return (
+    <Pill tone="slate" title="The last sync no longer found it in Cloudflare">
+      Deleted
+    </Pill>
+  )
+}
+
 const FLAG_STATUS = {
   live: ['Still happening', 'red'],
   new: ['New in the last 3 days', 'amber'],

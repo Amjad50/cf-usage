@@ -439,7 +439,34 @@ export function spikes(days: DayRow[], now: number): Spike[] {
   return out.sort((a, b) => (a.day < b.day ? 1 : -1))
 }
 
-export type Inventory = { account_id: string; kind: string; id: string; name: string; meta: Record<string, any> }
+export type Inventory = {
+  account_id: string
+  kind: string
+  id: string
+  name: string
+  meta: Record<string, any>
+  last_seen: string
+}
+
+// Usage of other kinds can come with ids that are never listed, like Workers in a dispatch namespace.
+const LISTED_IDS = new Set(['container', 'do', 'd1'])
+
+// Deleted: the last sync listed this kind of resource, but not this one. New resources have no synced usage yet.
+export function deletedCheck(d: { accounts: Account[]; inventory: Inventory[]; resRows: ResRow[] }) {
+  const synced = new Map(d.accounts.map((a) => [a.id, a.updatedAt]))
+  const inLast = (account: string, seen: string) => seen >= (synced.get(account) ?? '')
+  const seen = new Map(d.inventory.map((r) => [`${r.account_id}|${r.kind}|${r.id}`, r.last_seen]))
+  const listed = new Set(
+    d.inventory.filter((r) => inLast(r.account_id, r.last_seen)).map((r) => `${r.account_id}|${r.kind}`),
+  )
+  const used = new Set(d.resRows.map((r) => `${r.account_id}|${r.kind}|${r.resource}`))
+  return (account: string, kind: string, id: string) => {
+    if (!listed.has(`${account}|${kind}`)) return false
+    const key = `${account}|${kind}|${id}`
+    const last = seen.get(key)
+    return last ? !inLast(account, last) : LISTED_IDS.has(kind) && used.has(key)
+  }
+}
 
 export function idle(inventory: Inventory[], groups: ResGroup[]) {
   const active = new Set(

@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
 import { Section, Shell } from '~/components/Shell'
-import { AccountChip, ActionButton, Pill } from '~/components/ui'
+import { AccountChip, ActionButton, DeletedPill, Pill } from '~/components/ui'
 import { ago, day } from '~/lib/format'
 import { factsOf } from '~/server/alert-email'
 import { money, type Incident } from '~/server/alert-rules'
@@ -109,7 +109,7 @@ function AlertsPage() {
                 {(i) => (
                   <tr id={`incident-${i.id}`} class="border-t align-top">
                     <td class="py-2 pr-4">
-                      <IncidentTitle i={i} />
+                      <IncidentTitle i={i} /> {i.deleted && <DeletedPill />}
                     </td>
                     <td class="py-2 pr-4 whitespace-nowrap">{day(i.opened_at.slice(0, 10))}</td>
                     <td class="py-2 pr-4 whitespace-nowrap">{i.closed_at && day(i.closed_at.slice(0, 10))}</td>
@@ -168,7 +168,7 @@ function IncidentTitle(props: { i: Incident }) {
   )
 }
 
-function IncidentCard(props: { i: Incident; account?: string; now: number }) {
+function IncidentCard(props: { i: Incident & { deleted: boolean }; account?: string; now: number }) {
   const router = useRouter()
   const mute = async (mode: 'cycle' | 'double' | 'unmute') => {
     await muteIncident({ data: { id: props.i.id!, mode } })
@@ -182,6 +182,9 @@ function IncidentCard(props: { i: Incident; account?: string; now: number }) {
           {RULE[props.i.rule]}
         </Pill>
         <Show when={props.account}>{(a) => <AccountChip name={a()} />}</Show>
+        <Show when={props.i.deleted}>
+          <DeletedPill />
+        </Show>
         <Show when={props.i.status === 'muted'}>
           <Pill tone="slate">
             {props.i.mute_until

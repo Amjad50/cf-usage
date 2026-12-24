@@ -2,7 +2,7 @@ import { Link, createFileRoute } from '@tanstack/solid-router'
 import { For, Show, createEffect, createMemo, createSignal, on, type JSX } from 'solid-js'
 import { BarsH, DailyArea, HourlyLine } from '~/components/charts'
 import { Section, Shell } from '~/components/Shell'
-import { Attention, CopyForClaude, KIND_LABELS, KindChip, SyncButton } from '~/components/ui'
+import { Attention, CopyForClaude, DeletedPill, KIND_LABELS, KindChip, SyncButton } from '~/components/ui'
 import { lastDays, num, pct, usd, usdSmall } from '~/lib/format'
 import { PRICING, kindColor, listPrice, metricLabel } from '~/lib/pricing'
 import { formatStat, keyStats, ratioSeries } from '~/lib/stats'
@@ -61,15 +61,20 @@ function ResourcePage() {
       <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 class="text-[30px] font-semibold tracking-[-0.015em] leading-tight break-all">{data().name}</h1>
         <KindChip kind={data().kind} />
+        <Show when={data().deleted}>
+          <DeletedPill />
+        </Show>
         <span class="ml-auto flex gap-2">
-          <a
-            href={dashUrl(data().account.id, data().kind, data().id, data().meta)}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="rounded-md border px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-2 hover:bg-wash"
-          >
-            Open in Cloudflare ↗
-          </a>
+          <Show when={!data().deleted}>
+            <a
+              href={dashUrl(data().account.id, data().kind, data().id, data().meta)}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rounded-md border px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink-2 hover:bg-wash"
+            >
+              Open in Cloudflare ↗
+            </a>
+          </Show>
           <CopyForClaude account={data().account.id} kind={data().kind} id={data().id} />
           <SyncButton account={data().account.id} label="Sync" />
         </span>
