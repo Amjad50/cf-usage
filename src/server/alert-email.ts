@@ -7,6 +7,7 @@ export type EmailCtx = {
   account: (id: string) => string
   meta: (i: Incident) => Record<string, unknown> | null
   deleted: (account: string, kind: string, id: string) => boolean
+  zone: string
 }
 
 const FONT = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
@@ -77,13 +78,14 @@ function card(i: Incident, c: EmailCtx) {
 </table>`
 }
 
-function layout(o: { url: string; preheader: string; heading: string; sub: string; content: string }) {
+function layout(o: { url: string; zone: string; preheader: string; heading: string; sub: string; content: string }) {
   const date = new Date().toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'UTC',
+    timeZone: o.zone,
+    timeZoneName: 'short',
   })
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -95,7 +97,7 @@ function layout(o: { url: string; preheader: string; heading: string; sub: strin
   <tr><td style="padding:0 4px 14px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td style="font:600 15px/28px ${FONT};color:#111827"><a href="${esc(o.url)}" style="color:#111827;text-decoration:none"><img src="${esc(o.url)}/pwa/icon-192.png" width="28" height="28" alt="" style="vertical-align:middle;border-radius:7px;margin-right:8px;border:0">Cloudflare usage</a></td>
-      <td align="right" style="font:13px/28px ${FONT};color:#6b7280">${date} UTC</td>
+      <td align="right" style="font:13px/28px ${FONT};color:#6b7280">${date}</td>
     </tr></table>
   </td></tr>
   <tr><td style="background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:26px 24px 24px">
@@ -150,6 +152,7 @@ export function composeEmail(due: Incident[], closed: Incident[], c: EmailCtx) {
 
   const html = layout({
     url: c.url,
+    zone: c.zone,
     preheader: sorted[0].body,
     heading: sorted.length === 1 ? 'A usage alert needs a look' : `${sorted.length} usage alerts need a look`,
     sub:
@@ -161,7 +164,7 @@ export function composeEmail(due: Incident[], closed: Incident[], c: EmailCtx) {
   return { subject, text, html }
 }
 
-export function testEmail(url: string) {
+export function testEmail(url: string, zone: string) {
   const example: Incident = {
     id: 0,
     key: 'example',
@@ -192,10 +195,11 @@ export function testEmail(url: string) {
   }
   const html = layout({
     url,
+    zone,
     preheader: 'Alert emails reach you.',
     heading: 'Alert emails reach you',
     sub: 'A test from the Alerts page. Real alerts look like the example below.',
-    content: card(example, { url, account: () => 'Example account', meta: () => null, deleted: () => false }),
+    content: card(example, { url, account: () => 'Example account', meta: () => null, deleted: () => false, zone }),
   })
   return {
     subject: 'Test alert from Cloudflare usage',

@@ -1,8 +1,9 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
 import { Section, Shell } from '~/components/Shell'
+import { Time } from '~/components/Time'
 import { AccountChip, ActionButton, DeletedPill, Pill } from '~/components/ui'
-import { ago, day } from '~/lib/format'
+import { ago } from '~/lib/format'
 import { factsOf } from '~/server/alert-email'
 import { money, type Incident } from '~/server/alert-rules'
 import { checkNow, getAlerts, muteIncident } from '~/server/api'
@@ -31,7 +32,13 @@ function AlertsPage() {
   const s = () => data().settings
 
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <h1 class="text-[30px] font-semibold tracking-[-0.015em]">Alerts</h1>
       <p class="mt-1 text-[14.5px] text-ink-2 max-w-[74ch]">
         Checked every hour. An email goes out when usage starts to cost money: something runs away (the bigger the
@@ -111,8 +118,10 @@ function AlertsPage() {
                     <td class="py-2 pr-4">
                       <IncidentTitle i={i} /> {i.deleted && <DeletedPill />}
                     </td>
-                    <td class="py-2 pr-4 whitespace-nowrap">{day(i.opened_at.slice(0, 10))}</td>
-                    <td class="py-2 pr-4 whitespace-nowrap">{i.closed_at && day(i.closed_at.slice(0, 10))}</td>
+                    <td class="py-2 pr-4 whitespace-nowrap">
+                      <Time at={i.opened_at} />
+                    </td>
+                    <td class="py-2 pr-4 whitespace-nowrap">{i.closed_at && <Time at={i.closed_at} />}</td>
                     <td class="py-2 whitespace-nowrap">{i.emailed_at ? 'Yes' : 'No'}</td>
                   </tr>
                 )}
@@ -187,9 +196,13 @@ function IncidentCard(props: { i: Incident & { deleted: boolean }; account?: str
         </Show>
         <Show when={props.i.status === 'muted'}>
           <Pill tone="slate">
-            {props.i.mute_until
-              ? `Muted until ${day(props.i.mute_until.slice(0, 10))}`
-              : `Muted unless it reaches ${money(props.i.mute_below ?? 0)}`}
+            <Show when={props.i.mute_until} fallback={`Muted unless it reaches ${money(props.i.mute_below ?? 0)}`}>
+              {(at) => (
+                <>
+                  Muted until <Time at={at()} day />
+                </>
+              )}
+            </Show>
           </Pill>
         </Show>
       </div>

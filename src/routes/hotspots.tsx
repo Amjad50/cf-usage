@@ -45,7 +45,13 @@ function HotspotsPage() {
   const count = (id: (typeof TABS)[number]['id']) => h()[id].length
 
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <h1 class="text-[30px] font-semibold tracking-[-0.015em]">Hotspots</h1>
       <p class="mt-1 text-[14.5px] text-ink-2 max-w-[72ch]">
         What does the most work across all accounts in the last {h().days} days (Worker routes: the last 3), at the

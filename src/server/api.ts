@@ -16,7 +16,7 @@ import {
   resourceLive,
   settingsData,
 } from './data'
-import { SYNC_HOURS, getSettings, kvPut, type AccountConfig } from './settings'
+import { SYNC_HOURS, getSettings, kvGet, kvPut, type AccountConfig } from './settings'
 import { checkToken } from './token'
 
 export const getOverview = createServerFn({ method: 'GET' }).handler(() => overviewData())
@@ -101,7 +101,7 @@ export const muteIncident = createServerFn({ method: 'POST' })
 export const sendTestEmail = createServerFn({ method: 'POST' }).handler(async () => {
   const s = await getSettings(env.DB)
   if (!s.recipients.length || !s.from) return ['Save a sender and a recipient first.']
-  return sendEmail(env, s, testEmail(s.url))
+  return sendEmail(env, s, testEmail(s.url, (await kvGet<string>(env.DB, 'zone')) || 'UTC'))
 })
 
 export const checkNow = createServerFn({ method: 'POST' }).handler(() => runAlertCheck(env))
@@ -120,6 +120,16 @@ export const saveAccounts = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data }) => {
     await kvPut(env.DB, 'accounts', data)
+  })
+
+// empty is the browser's
+export const saveZone = createServerFn({ method: 'POST' })
+  .validator((zone: string) => {
+    if (zone && !Intl.supportedValuesOf('timeZone').concat('UTC').includes(zone)) throw new Error('Unknown time zone.')
+    return zone
+  })
+  .handler(async ({ data }) => {
+    await kvPut(env.DB, 'zone', data)
   })
 
 export const getTokenCheck = createServerFn({ method: 'GET' }).handler(() => checkToken(env.CF_API_TOKEN))

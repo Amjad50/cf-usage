@@ -2,10 +2,11 @@ import { createFileRoute, useRouter } from '@tanstack/solid-router'
 import { For, Show, createMemo, createSignal, onMount, type JSX } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { Section, Shell } from '~/components/Shell'
+import { browserZone } from '~/components/Time'
 import { ActionButton, Pill, SyncButton } from '~/components/ui'
 import { ago } from '~/lib/format'
 import { PERMISSIONS, tokenUrl } from '~/lib/permissions'
-import { getSettingsPage, getTokenCheck, saveAccounts, saveAlertSettings, sendTestEmail } from '~/server/api'
+import { getSettingsPage, getTokenCheck, saveAccounts, saveAlertSettings, saveZone, sendTestEmail } from '~/server/api'
 import type { AccountConfig } from '~/server/settings'
 
 export const Route = createFileRoute('/settings')({
@@ -28,9 +29,16 @@ const FIELD = 'block w-full rounded-md border bg-surface px-2.5 py-1.5 text-[14p
 function SettingsPage() {
   const data = Route.useLoaderData()
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <h1 class="text-[30px] font-semibold tracking-[-0.015em]">Settings</h1>
       <Accounts />
+      <TimeZone />
       <Alerts />
       <Token />
       <Claude />
@@ -139,6 +147,36 @@ function Accounts() {
           </div>
         </SaveForm>
       </Show>
+    </Section>
+  )
+}
+
+function TimeZone() {
+  const data = Route.useLoaderData()
+  const [zone, setZone] = createSignal(data().zone)
+  return (
+    <Section
+      title="Time zone"
+      note="For times on the pages and in emails. Daily totals and billing cycles stay in UTC days, as Cloudflare counts them."
+    >
+      <SaveForm save={() => saveZone({ data: zone() })}>
+        <select
+          class={`${FIELD} max-w-[360px]`}
+          aria-label="Time zone"
+          onChange={(e) => setZone(e.currentTarget.value)}
+        >
+          <option value="" selected={!zone()}>
+            Automatic: {browserZone()} here, UTC in emails
+          </option>
+          <For each={data().zones}>
+            {(z) => (
+              <option value={z} selected={zone() === z}>
+                {z.replaceAll('_', ' ')}
+              </option>
+            )}
+          </For>
+        </select>
+      </SaveForm>
     </Section>
   )
 }

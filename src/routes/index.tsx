@@ -17,7 +17,13 @@ export const Route = createFileRoute('/')({
 function Overview() {
   const data = Route.useLoaderData()
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <Show when={data().accounts.length} fallback={<FirstSync />}>
         <Dashboard />
       </Show>

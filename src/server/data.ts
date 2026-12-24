@@ -47,7 +47,7 @@ async function load(now: number) {
     db.prepare('SELECT * FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1'),
     db.prepare('SELECT * FROM insights ORDER BY updated_at DESC'),
     db.prepare("SELECT COUNT(*) AS n FROM incidents WHERE status = 'open'"),
-    db.prepare("SELECT key, value FROM kv WHERE key IN ('accounts', 'code_paths')"),
+    db.prepare("SELECT key, value FROM kv WHERE key IN ('accounts', 'code_paths', 'zone')"),
     db.prepare(RESOURCES_REV),
   ])
   const lastRun = (run.results[0] ?? null) as {
@@ -96,6 +96,7 @@ async function load(now: number) {
     names,
     code,
     deleted: deletedCheck(snap),
+    zone: (saved.get('zone') ?? '') as string,
     openAlerts: (open.results[0] as { n: number }).n,
   }
 }
@@ -120,7 +121,7 @@ const insightNames = (d: Awaited<ReturnType<typeof load>>) =>
 
 function rail(d: Awaited<ReturnType<typeof load>>, now: number) {
   const m = d.accounts.flatMap((a) => meters(a, d.days, d.cycle, d.names, now))
-  return { now, lastRun: d.lastRun, accounts: accountCards(d, m, now), openAlerts: d.openAlerts }
+  return { now, lastRun: d.lastRun, accounts: accountCards(d, m, now), openAlerts: d.openAlerts, zone: d.zone }
 }
 
 export async function overviewData() {
@@ -135,6 +136,7 @@ export async function overviewData() {
     lastRun: d.lastRun,
     accounts: accountCards(d, m, now),
     openAlerts: d.openAlerts,
+    zone: d.zone,
     meters: m,
     productDays: productDays(d.days),
     flags: allFlags.map((f) => ({ ...f, code: d.code(f.account, f.kind, f.resource) })),
@@ -572,6 +574,7 @@ export async function settingsData() {
       ? dashUrl(access.account, 'worker', access.script)
       : 'https://dash.cloudflare.com/?to=/:account/workers-and-pages',
     alerts: await getSettings(env.DB),
+    zones: ['UTC', ...Intl.supportedValuesOf('timeZone').filter((z) => z !== 'UTC')],
     syncs: d.accounts.map((a) => ({
       id: a.id,
       cloudflareName: d.rawAccounts.find((r) => r.id === a.id)!.name,

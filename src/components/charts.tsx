@@ -16,7 +16,8 @@ import { scalePoint } from '@tanstack/charts/scales/point'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { portal } from '@tanstack/charts/tooltip/portal'
 import { PRODUCTS } from '~/lib/pricing'
-import { day as dayLabel, num, usd } from '~/lib/format'
+import { day as dayLabel, dayIn, num, startsDay, timeIn, usd } from '~/lib/format'
+import { useZone } from './Time'
 
 // @tanstack/charts/solid builds DOM templates at import time, which throws in the Worker, so it's loaded in the browser only.
 const Chart = lazy(() => import('@tanstack/charts/solid').then((m) => ({ default: m.Chart })))
@@ -255,15 +256,13 @@ export function InvoiceBars(props: { invoices: { date: string; amount: number }[
   )
 }
 
-const hourLabel = (iso: string) =>
-  new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', timeZone: 'UTC' }) + ' UTC'
-
 export function HourlyLine(props: {
   label: string
   points: { hour: string; value: number }[]
   color?: string
   format?: (v: number) => string
 }) {
+  const zone = useZone()
   const definition = createMemo(() => {
     const hours = props.points.map((p) => p.hour)
     const color = props.color ?? 'var(--series-1)'
@@ -279,15 +278,21 @@ export function HourlyLine(props: {
             ...quiet,
             ticks: {
               size: 0,
-              values: hours.filter((h) => h.includes('T00:00')),
-              format: (h: string) => dayLabel(h.slice(0, 10)),
+              values: hours.filter((h) => startsDay(h, zone())),
+              format: (h: string) => dayIn(h, zone()),
             },
           },
         },
         y: valueAxis(props.format ?? num),
       },
       focus: 'nearest-x',
-      tooltip: rowsTooltip((d: { value: number }) => d.value, props.format ?? num, false, props.label, hourLabel),
+      tooltip: rowsTooltip(
+        (d: { value: number }) => d.value,
+        props.format ?? num,
+        false,
+        props.label,
+        (h) => timeIn(h, zone()),
+      ),
     })
   })
   return (

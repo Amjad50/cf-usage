@@ -34,7 +34,13 @@ function AccountPage() {
   })
 
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <header class="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-x-10 gap-y-6">
         <div>
           <div class="flex flex-wrap items-center gap-3">

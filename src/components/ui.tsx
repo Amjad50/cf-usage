@@ -4,6 +4,7 @@ import { For, Show, createMemo, createSignal, type JSX } from 'solid-js'
 import { day, num, usd } from '~/lib/format'
 import { kindColor } from '~/lib/pricing'
 import { getBrief, syncNow } from '~/server/api'
+import { Time } from './Time'
 
 export function Segments(props: {
   label: string
@@ -299,7 +300,9 @@ export function InsightCard(props: {
           </span>
         </Show>
         <span class="ml-auto flex items-center gap-3">
-          <span class="text-[12.5px] text-ink-3">Updated {day(props.i.updated_at.slice(0, 10))}</span>
+          <span class="text-[12.5px] text-ink-3">
+            Updated <Time at={props.i.updated_at} day />
+          </span>
           <Show when={props.i.account_id}>
             <CopyForClaude account={props.i.account_id!} insight={props.i.id} />
           </Show>

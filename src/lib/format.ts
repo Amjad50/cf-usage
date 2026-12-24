@@ -15,6 +15,16 @@ export const shortAccount = (name: string) => name.replace(/@.*$/, '').replace(/
 export const day = (d: string) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
+// for moments; `day` is for Cloudflare's days and billing cycles, which are UTC
+export const dayIn = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone })
+
+export const timeIn = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone })
+
+export const startsDay = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleString('en', { hour: '2-digit', hourCycle: 'h23', timeZone }) === '00'
+
 // `now` comes from the server so both sides render the same text
 export function ago(iso: string | null | undefined, now: number) {
   if (!iso) return 'never'

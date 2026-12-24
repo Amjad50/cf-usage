@@ -208,6 +208,7 @@ export async function runAlertCheck(env: Env, now = Date.now()) {
           snap.inventory.find((r) => r.account_id === i.account_id && r.kind === i.kind && r.id === i.resource)?.meta ??
           null,
         deleted: deletedCheck(snap),
+        zone: (await kvGet<string>(db, 'zone')) || 'UTC',
       }),
     )
     if (errs.length < s.recipients.length) {

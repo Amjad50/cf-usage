@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/solid-router'
 import { For, Show } from 'solid-js'
 import { Section, Shell } from '~/components/Shell'
+import { Time } from '~/components/Time'
 import { AccountChip, InsightCard, Pill } from '~/components/ui'
 import { getInsights } from '~/server/api'
 
@@ -20,7 +21,13 @@ function InsightsPage() {
   const data = Route.useLoaderData()
   const name = (id: string | null) => data().accounts.find((a) => a.id === id)?.name
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <h1 class="text-[30px] font-semibold tracking-[-0.015em]">Insights</h1>
       <p class="mt-1 text-[14.5px] text-ink-2 max-w-[70ch]">
         Findings from reviews of the usage data and the code, with the cause and the fix.
@@ -38,9 +45,7 @@ function InsightsPage() {
                 <li class="py-3 grid gap-1">
                   <div class="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
                     <Pill tone={r.finished_at ? 'green' : 'amber'}>{r.finished_at ? 'Finished' : 'Not finished'}</Pill>
-                    <span>
-                      {new Date(r.started_at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}
-                    </span>
+                    <Time at={r.started_at} />
                     <AccountChip name={r.client} />
                   </div>
                   <Show when={r.summary}>
@@ -86,7 +91,7 @@ function InsightsPage() {
                   {(c) => (
                     <tr class="border-b align-top">
                       <td class="py-1.5 pr-4 whitespace-nowrap text-ink-2">
-                        {new Date(c.at).toLocaleString('en', { dateStyle: 'short', timeStyle: 'short' })}
+                        <Time at={c.at} />
                       </td>
                       <td class="py-1.5 pr-4 whitespace-nowrap">{c.client}</td>
                       <td class="py-1.5 pr-4 whitespace-nowrap">

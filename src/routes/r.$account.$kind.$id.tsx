@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/solid-router'
 import { For, Show, createEffect, createMemo, createSignal, on, type JSX } from 'solid-js'
 import { BarsH, DailyArea, HourlyLine } from '~/components/charts'
 import { Section, Shell } from '~/components/Shell'
+import { Time } from '~/components/Time'
 import { Attention, CopyForClaude, DeletedPill, KIND_LABELS, KindChip, SyncButton } from '~/components/ui'
 import { lastDays, num, pct, usd, usdSmall } from '~/lib/format'
 import { PRICING, kindColor, listPrice, metricLabel } from '~/lib/pricing'
@@ -14,6 +15,10 @@ export const Route = createFileRoute('/r/$account/$kind/$id')({
   head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.name ?? 'Resource'}, Cloudflare usage` }] }),
   component: ResourcePage,
 })
+
+// how saveNew stores times in meta
+const MINUTE = /^\d{4}-\d\d-\d\d \d\d:\d\d UTC$/
+const isoOf = (minute: string) => minute.replace(' UTC', 'Z').replace(' ', 'T')
 
 type Live = Awaited<ReturnType<typeof getResourceLive>>
 
@@ -50,7 +55,13 @@ function ResourcePage() {
   )
 
   return (
-    <Shell accounts={data().accounts} lastRun={data().lastRun} now={data().now} openAlerts={data().openAlerts}>
+    <Shell
+      accounts={data().accounts}
+      lastRun={data().lastRun}
+      now={data().now}
+      openAlerts={data().openAlerts}
+      zone={data().zone}
+    >
       <nav class="text-[13.5px] text-ink-2">
         <Link to="/accounts/$id" params={{ id: data().account.id }} class="link">
           {data().account.name}
@@ -105,7 +116,7 @@ function ResourcePage() {
           {([k, v]) => (
             <div>
               <dt class="text-[12.5px] text-ink-3">{k.replace(/_/g, ' ')}</dt>
-              <dd class="pt-1">{String(v)}</dd>
+              <dd class="pt-1">{MINUTE.test(String(v)) ? <Time at={isoOf(String(v))} /> : String(v)}</dd>
             </div>
           )}
         </For>
@@ -153,7 +164,7 @@ function ResourcePage() {
         </Section>
       </Show>
 
-      <Section title="Last 7 days, by hour" note="Live from Cloudflare when this page opens. Times are UTC.">
+      <Section title="Last 7 days, by hour" note="Live from Cloudflare when this page opens.">
         <Show
           when={live()}
           fallback={
@@ -188,7 +199,7 @@ function ResourcePage() {
 
       <Section
         title="Last 90 days, by day"
-        note="Each metric Cloudflare reports for this resource. The number is the daily average."
+        note="Each metric Cloudflare reports for this resource, in UTC days. The number is the daily average."
       >
         <Show when={metrics().length} fallback={<p class="text-ink-2">No usage recorded in 90 days.</p>}>
           <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">

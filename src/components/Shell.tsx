@@ -2,6 +2,7 @@ import { Link } from '@tanstack/solid-router'
 import { For, Show, type JSX } from 'solid-js'
 import { ago, usd } from '~/lib/format'
 import { logoMark } from '~/lib/logo'
+import { ZoneProvider } from './Time'
 import { SyncButton } from './ui'
 
 export type RailAccount = {
@@ -17,6 +18,7 @@ export function Shell(props: {
   lastRun: LastRun
   now: number
   openAlerts?: number
+  zone: string
   children: JSX.Element
 }) {
   const errors = () => (props.lastRun ? (JSON.parse(props.lastRun.errors) as string[]) : [])
@@ -97,7 +99,9 @@ export function Shell(props: {
           </Show>
         </div>
       </aside>
-      <main class="min-w-0 px-4 sm:px-8 xl:px-12 pt-7 pb-16 max-w-[1240px]">{props.children}</main>
+      <main class="min-w-0 px-4 sm:px-8 xl:px-12 pt-7 pb-16 max-w-[1240px]">
+        <ZoneProvider zone={props.zone}>{props.children}</ZoneProvider>
+      </main>
     </div>
   )
 }
