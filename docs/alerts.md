@@ -21,7 +21,7 @@ The slowest hour of the window is used, so a single spike doesn't trigger it.
 ### Left running
 
 A container has been up longer than the limit in Settings (4 hours by default) and the run is worth at least $0.25 at
-list price.
+list price. Analytics are per hour, so the first and last hour of a run count by the memory used in them.
 
 ### Billed
 

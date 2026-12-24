@@ -102,6 +102,14 @@ export function runaway(x: RunawayInput) {
 const GIB_HOUR_USD = 0.009
 const RUN_MIN_USD = 0.25
 
+// A run starts and ends within an hour, so those two count by the memory used in them.
+function measure(run: number[]) {
+  const full = run.slice(1, -1)
+  const gib = full.length ? full.reduce((a, b) => a + b, 0) / full.length : Math.max(...run)
+  const ends = run.length > 1 ? [run[0], run[run.length - 1]] : run
+  return { gib, hours: ends.reduce((h, g) => h + Math.min(1, g / gib), full.length) }
+}
+
 // `hours` is GiB-hours per hour, oldest first, ending with the current hour.
 export function leftRunning(hours: number[], minHours: number) {
   const up = hours.map((g) => g > 0.01)
@@ -109,25 +117,20 @@ export function leftRunning(hours: number[], minHours: number) {
   while (run < up.length && up[up.length - 1 - run]) run++
   if (run < minHours) return null
   const used = hours.slice(-run)
-  const total = used.reduce((a, b) => a + b, 0)
-  const costSoFar = total * GIB_HOUR_USD
-  if (costSoFar < RUN_MIN_USD) return null
-  // the first and the current hour are partial, they would make the rate too low
-  const full = used.slice(1, -1)
-  const gib = full.length ? full.reduce((a, b) => a + b, 0) / full.length : Math.max(...used)
-  const runs: number[] = []
-  let n = 0
-  for (const u of up.slice(0, up.length - run)) {
-    if (u) n++
-    else if (n) {
-      runs.push(n)
-      n = 0
-    }
+  const { gib, hours: ran } = measure(used)
+  const costSoFar = used.reduce((a, b) => a + b, 0) * GIB_HOUR_USD
+  if (ran < minHours || costSoFar < RUN_MIN_USD) return null
+  const before: number[][] = [[]]
+  for (const g of hours.slice(0, -run)) {
+    if (g > 0.01) before[before.length - 1].push(g)
+    else if (before[before.length - 1].length) before.push([])
   }
-  if (n) runs.push(n)
-  runs.sort((a, b) => a - b)
+  const runs = before
+    .filter((r) => r.length)
+    .map((r) => Math.max(1, Math.round(measure(r).hours)))
+    .sort((a, b) => a - b)
   return {
-    hours: run,
+    hours: Math.floor(ran),
     gib,
     costSoFar,
     perDay: gib * 24 * GIB_HOUR_USD,

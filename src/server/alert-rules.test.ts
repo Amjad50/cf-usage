@@ -12,10 +12,14 @@ test('runaway needs less proof for bigger losses; containers alert on long runs;
   expect(leftRunning([0, 8, 8, 8], 4)).toBeNull()
   expect(leftRunning([0, 8, 8, 8, 8, 8], 4)?.hours).toBe(5)
   // started at the end of an hour, checked 10 minutes into the current one
-  const partial = leftRunning([0, 1, 24, 24, 4], 4)
-  expect(partial?.gib).toBe(24)
+  expect(leftRunning([0, 1, 24, 24, 4], 4)).toBeNull() // 2.2 h, not 4
+  const partial = leftRunning([0, 1, 24, 24, 4], 2)
+  expect(partial).toMatchObject({ hours: 2, gib: 24, usualHours: null })
   expect(partial?.costSoFar).toBeCloseTo(53 * 0.009)
-  expect(leftRunning([0, 5, 30], 2)?.gib).toBe(30)
+  expect(leftRunning([0, 5, 30], 1)).toMatchObject({ hours: 1, gib: 30 })
+  // earlier runs of 2.5 h, 1 h and 1 h
+  expect(leftRunning([6, 24, 24, 6, 0, 3, 0, 5, 0, 24, 24, 24, 24], 4)?.usualHours).toBe(1)
+  expect(leftRunning([6, 24, 24, 6, 0, 24, 24, 24, 24], 4)?.usualHours).toBe(3)
 
   const c = (stakes: number): Candidate => ({
     key: 'k',
