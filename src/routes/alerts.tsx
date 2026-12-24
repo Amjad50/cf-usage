@@ -108,7 +108,9 @@ function AlertsPage() {
               <For each={closed()}>
                 {(i) => (
                   <tr id={`incident-${i.id}`} class="border-t align-top">
-                    <td class="py-2 pr-4">{i.title}</td>
+                    <td class="py-2 pr-4">
+                      <IncidentTitle i={i} />
+                    </td>
                     <td class="py-2 pr-4 whitespace-nowrap">{day(i.opened_at.slice(0, 10))}</td>
                     <td class="py-2 pr-4 whitespace-nowrap">{i.closed_at && day(i.closed_at.slice(0, 10))}</td>
                     <td class="py-2 whitespace-nowrap">{i.emailed_at ? 'Yes' : 'No'}</td>
@@ -142,6 +144,30 @@ function AlertsPage() {
   )
 }
 
+// to the resource, or the account when the alert has none; health alerts have neither
+function IncidentTitle(props: { i: Incident }) {
+  return (
+    <Show when={props.i.account_id !== '-'} fallback={props.i.title}>
+      <Show
+        when={props.i.kind && props.i.resource}
+        fallback={
+          <Link to="/accounts/$id" params={{ id: props.i.account_id }} class="link">
+            {props.i.title}
+          </Link>
+        }
+      >
+        <Link
+          to="/r/$account/$kind/$id"
+          params={{ account: props.i.account_id, kind: props.i.kind!, id: props.i.resource! }}
+          class="link"
+        >
+          {props.i.title}
+        </Link>
+      </Show>
+    </Show>
+  )
+}
+
 function IncidentCard(props: { i: Incident; account?: string; now: number }) {
   const router = useRouter()
   const mute = async (mode: 'cycle' | 'double' | 'unmute') => {
@@ -164,7 +190,9 @@ function IncidentCard(props: { i: Incident; account?: string; now: number }) {
           </Pill>
         </Show>
       </div>
-      <h3 class="mt-2 text-[16px] font-semibold">{props.i.title}</h3>
+      <h3 class="mt-2 text-[16px] font-semibold">
+        <IncidentTitle i={props.i} />
+      </h3>
       <Show when={factsOf(props.i).length}>
         <dl class="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           <For each={factsOf(props.i)}>
