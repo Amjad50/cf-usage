@@ -69,12 +69,12 @@ test('a spike is a recent day at 3x the median of the two weeks before', () => {
 
 test('deleted = missing from the last list of its kind', () => {
   const T = '2026-12-16T11:10:00Z'
-  const item = (kind: string, id: string, last_seen = T) => ({
+  const item = (kind: string, id: string, last_seen = T, meta = {}) => ({
     account_id: 'a',
     kind,
     id,
     name: id,
-    meta: {},
+    meta,
     last_seen,
   })
   const use = (kind: string, resource: string): ResRow => ({
@@ -91,6 +91,7 @@ test('deleted = missing from the last list of its kind', () => {
     inventory: [
       item('container', 'here'),
       item('container', 'gone', old),
+      item('kv', 'logged', old, { deleted: '2026-12-16 11:30 UTC' }),
       item('worker', 'api'),
       item('worker', 'old-api', old),
       item('d1', 'db', old), // the last sync couldn't list D1
@@ -101,6 +102,7 @@ test('deleted = missing from the last list of its kind', () => {
   expect(deleted('a', 'container', 'gone')).toBe(true)
   expect(deleted('a', 'container', 'short-lived')).toBe(true)
   expect(deleted('a', 'container', 'created-after-sync')).toBe(false)
+  expect(deleted('a', 'kv', 'logged')).toBe(true)
   expect(deleted('a', 'worker', 'old-api')).toBe(true)
   expect(deleted('a', 'worker', 'dispatched')).toBe(false)
   expect(deleted('a', 'd1', 'db')).toBe(false)

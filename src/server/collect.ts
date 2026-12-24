@@ -1,5 +1,6 @@
 import { CF, denied } from './cf'
-import { saveSnapshot, snapshotKey } from './snapshot'
+import { kvGet, kvPut } from './settings'
+import { RESOURCES_REV, saveSnapshot, snapshotKey } from './snapshot'
 
 const DAY = 86_400_000
 const BACKFILL_DAYS = 90
@@ -270,7 +271,8 @@ export async function collect(env: Env, only?: string[]) {
     .prepare('UPDATE runs SET finished_at = ?, days = ?, rows = ?, errors = ? WHERE id = ?')
     .bind(iso(new Date()), days, rows, JSON.stringify(errors), runId)
     .run()
-  await saveSnapshot(db, snapshotKey(runId!, Date.now()), Date.now())
+  const rev = await db.prepare(RESOURCES_REV).first<string>('rev')
+  await saveSnapshot(db, snapshotKey(runId!, rev!, Date.now()), Date.now())
   return { days, rows, errors }
 }
 
@@ -393,8 +395,6 @@ async function saveInventory(
     (invoices ?? []).filter((i) => i.amount != null).map((i) => [i.id, i.occurred_at.slice(0, 10), i.amount]),
   )
 
-  const doNames = new Map<string, number>()
-  for (const n of dos ?? []) doNames.set(`${n.script}/${n.class}`, (doNames.get(`${n.script}/${n.class}`) ?? 0) + 1)
   const res: [string, string, string, object][] = [
     ...(scripts ?? []).map((s): [string, string, string, object] => [
       'worker',
@@ -402,15 +402,7 @@ async function saveInventory(
       s.id,
       { modified: s.modified_on?.slice(0, 10) },
     ]),
-    ...(dos ?? []).map((n): [string, string, string, object] => {
-      const base = `${n.script}/${n.class}`
-      return [
-        'do',
-        n.id,
-        doNames.get(base)! > 1 ? `${base}#${n.id.slice(0, 6)}` : base,
-        { script: n.script, class: n.class },
-      ]
-    }),
+    ...doResources(dos ?? []),
     ...(kvs ?? []).map((n): [string, string, string, object] => ['kv', n.id, n.title, {}]),
     ...(d1s ?? []).map((d): [string, string, string, object] => ['d1', d.uuid, d.name, { bytes: d.file_size ?? 0 }]),
     ...(r2?.buckets ?? []).map((b: any): [string, string, string, object] => [
@@ -461,6 +453,95 @@ async function saveInventory(
     now,
   )
   return plans
+}
+
+function doResources(dos: { id: string; script: string; class: string }[]) {
+  const count = new Map<string, number>()
+  for (const n of dos) count.set(`${n.script}/${n.class}`, (count.get(`${n.script}/${n.class}`) ?? 0) + 1)
+  return dos.map((n): [string, string, string, object] => {
+    const base = `${n.script}/${n.class}`
+    return [
+      'do',
+      n.id,
+      count.get(base)! > 1 ? `${base}#${n.id.slice(0, 6)}` : base,
+      { script: n.script, class: n.class },
+    ]
+  })
+}
+
+// The audit log has the name of these when they are created. Workers and buckets use the name as the id.
+const LOGGED = [
+  { kind: 'container', query: 'resource_product=containers&resource_type=applications', id: 'id', name: 'name' },
+  { kind: 'd1', query: 'resource_product=d1&resource_type=database', id: 'uuid', name: 'name' },
+  { kind: 'kv', query: 'resource_product=storage&resource_type=kv.namespaces', id: 'id', name: 'title' },
+]
+
+// Runs every hour and keeps the names of resources that are created and deleted between two syncs.
+export async function saveNew(env: Env, now: number) {
+  const db = env.DB
+  const cf = new CF(env.CF_API_TOKEN)
+  const until = (await kvGet<Record<string, string>>(db, 'audit_until')) ?? {}
+  const { results } = await db.prepare('SELECT id FROM accounts').all<{ id: string }>()
+  const save = async (id: string) => {
+    // entries can arrive late, so go over the last 2 hours again
+    const since = new Date(until[id] ? Date.parse(until[id]) - DAY / 12 : now - BACKFILL_DAYS * DAY)
+    const minute = (t: string) => `${t.slice(0, 16).replace('T', ' ')} UTC`
+    const [dos, ...logs] = await Promise.all([
+      cf.rest<any[]>(`accounts/${id}/workers/durable_objects/namespaces?per_page=1000`),
+      ...LOGGED.map((l) =>
+        cf.auditLog(id, since, new Date(now), `${l.query}&action_type=create&action_type=delete&action_result=success`),
+      ),
+    ])
+    const created: unknown[][] = doResources(dos).map(([kind, rid, name, meta]) => [
+      kind,
+      rid,
+      name,
+      JSON.stringify(meta),
+      iso(new Date(now)),
+    ])
+    const deleted: unknown[][] = []
+    LOGGED.forEach((l, i) => {
+      for (const { action, resource } of logs[i]) {
+        const { [l.id]: rid, [l.name]: name } = resource.response ?? {}
+        if (action.type === 'delete' && resource.id) deleted.push([l.kind, resource.id, minute(action.time)])
+        if (action.type === 'create' && rid && name)
+          created.push([
+            l.kind,
+            rid,
+            name,
+            JSON.stringify({ created: minute(action.time) }),
+            iso(new Date(action.time)),
+          ])
+      }
+    })
+    await upsertJson(
+      db,
+      `INSERT INTO resources (account_id, kind, id, name, meta, first_seen, last_seen)
+         SELECT ?1, j.value->>0, j.value->>1, j.value->>2, j.value->>3, j.value->>4, j.value->>4
+         FROM json_each(?2) j WHERE true ON CONFLICT DO NOTHING`,
+      id,
+      created,
+    )
+    await upsertJson(
+      db,
+      `UPDATE resources SET meta = json_set(meta, '$.deleted', j.value->>2) FROM json_each(?2) j
+         WHERE account_id = ?1 AND kind = j.value->>0 AND resources.id = j.value->>1`,
+      id,
+      deleted,
+    )
+    until[id] = iso(new Date(now))
+  }
+  // an account that fails starts from the same time in the next hour
+  await Promise.all(results.map(({ id }) => save(id).catch((e) => console.error('saveNew', id, e))))
+  await kvPut(db, 'audit_until', until)
+  // alerts that opened before the name was known
+  await db
+    .prepare(
+      `UPDATE incidents SET title = replace(title, resource, r.name), body = replace(body, resource, r.name)
+       FROM resources r WHERE r.account_id = incidents.account_id AND r.kind = incidents.kind
+       AND r.id = incidents.resource AND r.name != r.id AND instr(title || body, resource)`,
+    )
+    .run()
 }
 
 // json_each because D1 allows 100 bound parameters per statement

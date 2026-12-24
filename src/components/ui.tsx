@@ -92,7 +92,7 @@ export function AccountChip(props: { name: string }) {
 
 export function DeletedPill() {
   return (
-    <Pill tone="slate" title="The last sync no longer found it in Cloudflare">
+    <Pill tone="slate" title="No longer exists in Cloudflare">
       Deleted
     </Pill>
   )

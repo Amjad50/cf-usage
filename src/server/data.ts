@@ -7,7 +7,7 @@ import { formatStat, keyStats } from '~/lib/stats'
 import type { AccessConfig } from './access'
 import { CF } from './cf'
 import { untrusted } from './guard'
-import { readSnapshot } from './snapshot'
+import { RESOURCES_REV, readSnapshot } from './snapshot'
 import { hotspots } from './hotspots'
 import type { Incident } from './alert-rules'
 import type { CheckState } from './alerts'
@@ -43,11 +43,12 @@ type Insight = {
 
 async function load(now: number) {
   const db = env.DB
-  const [run, ins, open, kv] = await db.batch([
+  const [run, ins, open, kv, rev] = await db.batch([
     db.prepare('SELECT * FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1'),
     db.prepare('SELECT * FROM insights ORDER BY updated_at DESC'),
     db.prepare("SELECT COUNT(*) AS n FROM incidents WHERE status = 'open'"),
     db.prepare("SELECT key, value FROM kv WHERE key IN ('accounts', 'code_paths')"),
+    db.prepare(RESOURCES_REV),
   ])
   const lastRun = (run.results[0] ?? null) as {
     id: number
@@ -59,7 +60,7 @@ async function load(now: number) {
   const saved = new Map((kv.results as { key: string; value: string }[]).map((r) => [r.key, JSON.parse(r.value)]))
   const configs: AccountConfigs = saved.get('accounts') ?? {}
   const codePaths: Record<string, string[]> = saved.get('code_paths') ?? {}
-  const snap = await readSnapshot(db, lastRun?.id ?? 0, now)
+  const snap = await readSnapshot(db, lastRun?.id ?? 0, (rev.results[0] as { rev: string }).rev, now)
   const byKey = new Map(snap.inventory.map((r) => [`${r.account_id}|${r.kind}|${r.id}`, r]))
   const names = (account: string, kind: string, id: string) => byKey.get(`${account}|${kind}|${id}`)?.name ?? id
 

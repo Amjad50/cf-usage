@@ -10,9 +10,9 @@ import {
 } from './alert-rules'
 import { composeEmail } from './alert-email'
 import { CF } from './cf'
-import { hourlyUsage } from './collect'
+import { hourlyUsage, saveNew } from './collect'
 import { configOf, getAccountConfigs, getSettings, kvGet, kvPut, named } from './settings'
-import { readSnapshot } from './snapshot'
+import { RESOURCES_REV, readSnapshot } from './snapshot'
 
 const HOUR = 3_600_000
 const COLS = [
@@ -65,7 +65,10 @@ export async function runAlertCheck(env: Env, now = Date.now()) {
     .prepare('SELECT id, errors FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 2')
     .all<{ id: number; errors: string }>()
   const configs = await getAccountConfigs(db)
-  const snap = await readSnapshot(db, runs[0]?.id ?? 0, now)
+  // only names, so a failure doesn't stop the check
+  await saveNew(env, now).catch((e) => console.error('saveNew', e))
+  const rev = await db.prepare(RESOURCES_REV).first<string>('rev')
+  const snap = await readSnapshot(db, runs[0]?.id ?? 0, rev!, now)
   const all = named(snap.accounts, configs)
   const names = new Map(snap.inventory.map((r) => [`${r.account_id}|${r.kind}|${r.id}`, r.name]))
   const name = (account: string, kind: string, id: string) => names.get(`${account}|${kind}|${id}`) ?? id

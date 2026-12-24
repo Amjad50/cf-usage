@@ -451,20 +451,21 @@ export type Inventory = {
 // Usage of other kinds can come with ids that are never listed, like Workers in a dispatch namespace.
 const LISTED_IDS = new Set(['container', 'do', 'd1'])
 
-// Deleted: the last sync listed this kind of resource, but not this one. New resources have no synced usage yet.
+// Deleted: the audit log says so, or the last sync listed this kind of resource but not this one. New resources have no synced usage yet.
 export function deletedCheck(d: { accounts: Account[]; inventory: Inventory[]; resRows: ResRow[] }) {
   const synced = new Map(d.accounts.map((a) => [a.id, a.updatedAt]))
   const inLast = (account: string, seen: string) => seen >= (synced.get(account) ?? '')
-  const seen = new Map(d.inventory.map((r) => [`${r.account_id}|${r.kind}|${r.id}`, r.last_seen]))
+  const byKey = new Map(d.inventory.map((r) => [`${r.account_id}|${r.kind}|${r.id}`, r]))
   const listed = new Set(
     d.inventory.filter((r) => inLast(r.account_id, r.last_seen)).map((r) => `${r.account_id}|${r.kind}`),
   )
   const used = new Set(d.resRows.map((r) => `${r.account_id}|${r.kind}|${r.resource}`))
   return (account: string, kind: string, id: string) => {
-    if (!listed.has(`${account}|${kind}`)) return false
     const key = `${account}|${kind}|${id}`
-    const last = seen.get(key)
-    return last ? !inLast(account, last) : LISTED_IDS.has(kind) && used.has(key)
+    const r = byKey.get(key)
+    if (r?.meta.deleted) return true
+    if (!listed.has(`${account}|${kind}`)) return false
+    return r ? !inLast(account, r.last_seen) : LISTED_IDS.has(kind) && used.has(key)
   }
 }
 

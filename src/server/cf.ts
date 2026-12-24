@@ -55,6 +55,19 @@ export class CF {
     }
   }
 
+  // `query` holds the filters, see https://developers.cloudflare.com/api/resources/accounts/subresources/logs/subresources/audit/
+  async auditLog(accountId: string, since: Date, until: Date, query: string): Promise<Json[]> {
+    const out: Json[] = []
+    const range = `since=${since.toISOString()}&before=${until.toISOString()}&limit=1000`
+    for (let cursor = ''; ;) {
+      const d = await this.call(`accounts/${accountId}/logs/audit?${range}&${query}${cursor}`)
+      if (!d.success) throw new CFError('logs/audit', d.errors)
+      out.push(...d.result)
+      if (!d.result_info?.cursor || !d.result.length) return out
+      cursor = `&cursor=${encodeURIComponent(d.result_info.cursor)}`
+    }
+  }
+
   async groups(accountId: string, since: Date, until: Date, dataset: string, dims: string, sel: string, filter = '') {
     const query = `query($a:string!,$s:Time!,$u:Time!){viewer{accounts(filter:{accountTag:$a}){
       x:${dataset}(limit:10000,filter:{datetime_geq:$s,datetime_lt:$u${filter}}){dimensions{${dims}} ${sel}}}}}`

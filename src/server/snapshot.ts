@@ -31,13 +31,16 @@ export type Snapshot = {
   spikes: (Spike & { culprit: { kind: string; resource: string; share: number } | null })[]
 }
 
+// changes when saveNew finds something between syncs
+export const RESOURCES_REV = "SELECT COUNT(*) || '-' || COUNT(meta->>'deleted') AS rev FROM resources"
+
 // change v2 when Snapshot changes, so the stored one is rebuilt
-export const snapshotKey = (runId: number, now: number) => `v2|${runId}|${dayOf(now)}`
+export const snapshotKey = (runId: number, rev: string, now: number) => `v2|${runId}|${rev}|${dayOf(now)}`
 
 let memo: Snapshot | undefined
 
-export async function readSnapshot(db: D1Database, runId: number, now: number): Promise<Snapshot> {
-  const key = snapshotKey(runId, now)
+export async function readSnapshot(db: D1Database, runId: number, rev: string, now: number): Promise<Snapshot> {
+  const key = snapshotKey(runId, rev, now)
   if (memo?.key === key) return memo
   const row = await db
     .prepare('SELECT body FROM snapshot WHERE id = 1 AND key = ?')
